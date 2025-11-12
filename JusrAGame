@@ -5,15 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Top‑Down Shooter — Prototip Mișcare</title>
   <style>
-    html, body { height: 100%; margin: 0; background: #000; }
-    /* Canvas centrat, fără margini. */
-    canvas { display: block; margin: 0 auto; background: #000; image-rendering: pixelated; }
-    /* (Optional) ascunde scroll pe săgeți în unele browsere */
-    body { overflow: hidden; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: #000;
+    }
+
+    /* Canvas centrat orizontal și vertical */
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden; /* (Optional) ascunde scroll pe săgeți în unele browsere */
+    }
+
+    canvas {
+      display: block;
+      background: #000;
+      image-rendering: pixelated;
+    }
   </style>
 </head>
 <body>
-  <canvas id="game" width="512" height="384"></canvas>
+  <canvas id="game" width="1280" height="960"></canvas>
 
   <script>
     // --- Setup canvas & context ---
@@ -22,8 +36,8 @@
 
     // --- Player ---
     const player = {
-      x: canvas.width / 2 - 4, // centrat, compensat pentru dimensiune
-      y: canvas.height / 2 - 4,
+      x: canvas.width / 2 - 8,
+      y: canvas.height / 2 - 8,
       size: 16,                  // 8x8 px
       speed: 120                // px/sec
     };
@@ -34,6 +48,8 @@
       angle: 0,
       speed: Math.PI * 1.5 // radiani pe secundă
     };
+
+    const border = 16;
 
     const mouse = {
       x: player.x + player.size / 2,
@@ -104,14 +120,19 @@
 
       follower.angle = (follower.angle + follower.speed * dt) % (Math.PI * 2);
 
-      // Ține jucătorul în ecran
-      player.x = Math.max(0, Math.min(canvas.width  - player.size, player.x));
-      player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
+      // Ține jucătorul în interiorul ariei de 1280x960 delimitată de chenar
+      player.x = Math.max(border, Math.min(canvas.width  - border - player.size, player.x));
+      player.y = Math.max(border, Math.min(canvas.height - border - player.size, player.y));
     }
 
     function draw() {
       // Curăță ecranul (fundalul rămâne negru din CSS)
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Desenează chenarul alb al zonei de joc
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = border;
+      ctx.strokeRect(border / 2, border / 2, canvas.width - border, canvas.height - border);
 
       // Desenează jucătorul: pătrat alb 8x8
       ctx.fillStyle = '#fff';
