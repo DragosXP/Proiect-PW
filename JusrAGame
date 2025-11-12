@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Top‑Down Shooter — Prototip Mișcare</title>
+  <style>
+    html, body { height: 100%; margin: 0; background: #000; }
+    /* Canvas centrat, fără margini. */
+    canvas { display: block; margin: 0 auto; background: #000; image-rendering: pixelated; }
+    /* (Optional) ascunde scroll pe săgeți în unele browsere */
+    body { overflow: hidden; }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="512" height="384"></canvas>
+
+  <script>
+    // --- Setup canvas & context ---
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    // --- Player ---
+    const player = {
+      x: canvas.width / 2 - 4, // centrat, compensat pentru dimensiune
+      y: canvas.height / 2 - 4,
+      size: 16,                  // 8x8 px
+      speed: 120                // px/sec
+    };
+
+    // --- Input: săgeți sau WASD ---
+    const keys = new Set();
+
+    function handleKey(e, down) {
+      const k = e.key.toLowerCase();
+      // Previne scroll-ul cu săgeți/WASD (unde e cazul)
+      const isMoveKey = ['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k);
+      if (isMoveKey) e.preventDefault();
+      if (down) keys.add(k); else keys.delete(k);
+    }
+
+    window.addEventListener('keydown', e => handleKey(e, true));
+    window.addEventListener('keyup',   e => handleKey(e, false));
+
+    // --- Bucla de joc ---
+    let last = performance.now();
+    function loop(now) {
+      const dt = (now - last) / 1000; // în secunde
+      last = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function update(dt) {
+      let dx = 0, dy = 0;
+      if (keys.has('arrowup')    || keys.has('w')) dy -= 1;
+      if (keys.has('arrowdown')  || keys.has('s')) dy += 1;
+      if (keys.has('arrowleft')  || keys.has('a')) dx -= 1;
+      if (keys.has('arrowright') || keys.has('d')) dx += 1;
+
+      if (dx !== 0 || dy !== 0) {
+        // Normalizează pentru a avea aceeași viteză pe diagonală
+        const len = Math.hypot(dx, dy);
+        dx /= len; dy /= len;
+        player.x += dx * player.speed * dt;
+        player.y += dy * player.speed * dt;
+      }
+
+      // Ține jucătorul în ecran
+      player.x = Math.max(0, Math.min(canvas.width  - player.size, player.x));
+      player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
+    }
+
+    function draw() {
+      // Curăță ecranul (fundalul rămâne negru din CSS)
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Desenează jucătorul: pătrat alb 8x8
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(player.x, player.y, player.size, player.size);
+    }
+
+    // Pornește jocul
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
