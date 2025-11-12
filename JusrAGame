@@ -28,6 +28,18 @@
       speed: 120                // px/sec
     };
 
+    const follower = {
+      size: 8,
+      radius: 28,
+      angle: 0,
+      speed: Math.PI * 1.5 // radiani pe secundă
+    };
+
+    const mouse = {
+      x: player.x + player.size / 2,
+      y: player.y + player.size / 2
+    };
+
     // --- Input: săgeți sau WASD ---
     const keys = new Set();
 
@@ -41,6 +53,12 @@
 
     window.addEventListener('keydown', e => handleKey(e, true));
     window.addEventListener('keyup',   e => handleKey(e, false));
+
+    canvas.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = e.clientX - rect.left;
+      mouse.y = e.clientY - rect.top;
+    });
 
     // --- Bucla de joc ---
     let last = performance.now();
@@ -65,7 +83,26 @@
         dx /= len; dy /= len;
         player.x += dx * player.speed * dt;
         player.y += dy * player.speed * dt;
+      } else {
+        const centerX = player.x + player.size / 2;
+        const centerY = player.y + player.size / 2;
+        const toMouseX = mouse.x - centerX;
+        const toMouseY = mouse.y - centerY;
+        const dist = Math.hypot(toMouseX, toMouseY);
+
+        if (dist > 1) {
+          const maxMove = player.speed * dt;
+          if (dist <= maxMove) {
+            player.x = mouse.x - player.size / 2;
+            player.y = mouse.y - player.size / 2;
+          } else {
+            player.x += (toMouseX / dist) * maxMove;
+            player.y += (toMouseY / dist) * maxMove;
+          }
+        }
       }
+
+      follower.angle = (follower.angle + follower.speed * dt) % (Math.PI * 2);
 
       // Ține jucătorul în ecran
       player.x = Math.max(0, Math.min(canvas.width  - player.size, player.x));
@@ -79,6 +116,15 @@
       // Desenează jucătorul: pătrat alb 8x8
       ctx.fillStyle = '#fff';
       ctx.fillRect(player.x, player.y, player.size, player.size);
+
+      // Desenează companionul galben care orbitează jucătorul
+      const centerX = player.x + player.size / 2;
+      const centerY = player.y + player.size / 2;
+      const followerX = centerX + Math.cos(follower.angle) * follower.radius - follower.size / 2;
+      const followerY = centerY + Math.sin(follower.angle) * follower.radius - follower.size / 2;
+
+      ctx.fillStyle = '#ff0';
+      ctx.fillRect(followerX, followerY, follower.size, follower.size);
     }
 
     // Pornește jocul
